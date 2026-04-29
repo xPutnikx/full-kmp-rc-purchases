@@ -41,4 +41,11 @@ interface PurchaseStateManager {
      * Only intended for use in debug builds on desktop.
      */
     fun toggleProStatusForDevelopment()
+
+    /**
+     * Set a callback that fires when subscription status changes based on
+     * real RevenueCat data (purchase, restore, refresh). Does NOT fire from
+     * dev toggles. Used to sync subscription_status to Firebase Analytics.
+     */
+    fun setOnSubscriptionStatusChanged(callback: ((isPro: Boolean) -> Unit)?)
 }

@@ -61,6 +61,8 @@ class JVMPurchaseHelper : PurchaseHelper {
         return true
     }
 
+    override fun registerCustomerInfoListener(onUpdated: (PurchaseCustomerInfo) -> Unit) = Unit
+
     override fun setPreferredLocale(locale: String) {
         println("PurchaseHelper: JVM platform - setPreferredLocale not supported")
     }

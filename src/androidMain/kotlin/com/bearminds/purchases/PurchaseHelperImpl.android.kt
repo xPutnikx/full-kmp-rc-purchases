@@ -8,8 +8,13 @@ import com.revenuecat.purchases.customercenter.CustomerCenterListener
 import com.revenuecat.purchases.kmp.LogLevel
 import com.revenuecat.purchases.kmp.Purchases
 import com.revenuecat.purchases.kmp.PurchasesConfiguration
+import com.revenuecat.purchases.kmp.PurchasesDelegate
 import com.revenuecat.purchases.kmp.models.CacheFetchPolicy
+import com.revenuecat.purchases.kmp.models.CustomerInfo
 import com.revenuecat.purchases.kmp.models.Offering
+import com.revenuecat.purchases.kmp.models.PurchasesError
+import com.revenuecat.purchases.kmp.models.StoreProduct
+import com.revenuecat.purchases.kmp.models.StoreTransaction
 import com.revenuecat.purchases.kmp.models.Transaction
 import com.revenuecat.purchases.kmp.ui.revenuecatui.Paywall
 import com.revenuecat.purchases.kmp.ui.revenuecatui.PaywallListener
@@ -189,6 +194,25 @@ class AndroidPurchaseHelper : PurchaseHelper {
         )
 
         return hasEntitlement
+    }
+
+    override fun registerCustomerInfoListener(onUpdated: (PurchaseCustomerInfo) -> Unit) {
+        if (!isInitialized) return
+        Purchases.sharedInstance.delegate = object : PurchasesDelegate {
+            override fun onCustomerInfoUpdated(customerInfo: CustomerInfo) {
+                onUpdated(AndroidPurchaseCustomerInfo(customerInfo))
+            }
+
+            override fun onPurchasePromoProduct(
+                product: StoreProduct,
+                startPurchase: (
+                    onError: (PurchasesError, Boolean) -> Unit,
+                    onSuccess: (StoreTransaction, CustomerInfo) -> Unit
+                ) -> Unit
+            ) {
+                // No-op — promotional purchases not used
+            }
+        }
     }
 
     override fun setPreferredLocale(locale: String) {

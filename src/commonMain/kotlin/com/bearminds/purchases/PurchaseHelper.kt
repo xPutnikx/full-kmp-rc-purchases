@@ -105,6 +105,13 @@ interface PurchaseHelper {
      */
     fun setFirebaseAppInstanceId(firebaseAppInstanceId: String)
 
+    /**
+     * Register a listener for real-time CustomerInfo updates from RevenueCat.
+     * Must be called after [initialize]. Fires whenever subscription state changes,
+     * including on foreground resume. No-op on platforms without RevenueCat.
+     */
+    fun registerCustomerInfoListener(onUpdated: (PurchaseCustomerInfo) -> Unit)
+
     @Composable
     fun Paywall(offeringIdentifier: String?, source: String, dismissRequest: () -> Unit)
 

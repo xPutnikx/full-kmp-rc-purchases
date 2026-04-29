@@ -62,6 +62,8 @@ class MacosPurchaseHelper : PurchaseHelper {
         return true
     }
 
+    override fun registerCustomerInfoListener(onUpdated: (PurchaseCustomerInfo) -> Unit) = Unit
+
     override fun setPreferredLocale(locale: String) {
         println("PurchaseHelper: macOS platform - setPreferredLocale not supported")
     }

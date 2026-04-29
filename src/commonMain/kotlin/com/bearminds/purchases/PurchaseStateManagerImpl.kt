@@ -51,6 +51,9 @@ class PurchaseStateManagerImpl(
     private val _isPro = MutableStateFlow(false)
     override val isPro: StateFlow<Boolean> = _isPro.asStateFlow()
 
+    private var lastReportedStatus: Boolean? = null
+    private var onSubscriptionStatusChanged: ((Boolean) -> Unit)? = null
+
     private val _purchaseEvents = MutableSharedFlow<PurchaseEvent>()
     override val purchaseEvents: SharedFlow<PurchaseEvent> = _purchaseEvents.asSharedFlow()
 
@@ -70,12 +73,20 @@ class PurchaseStateManagerImpl(
         val isActive = customerInfo.entitlements[entitlementId]?.isActive == true
         _isPro.value = isActive
         println("PurchaseStateManager: Updated isPro to $isActive")
+        if (isActive != lastReportedStatus) {
+            lastReportedStatus = isActive
+            onSubscriptionStatusChanged?.invoke(isActive)
+        }
     }
 
     override fun emitEvent(event: PurchaseEvent) {
         scope.launch {
             _purchaseEvents.emit(event)
         }
+    }
+
+    override fun setOnSubscriptionStatusChanged(callback: ((isPro: Boolean) -> Unit)?) {
+        onSubscriptionStatusChanged = callback
     }
 
     /**
