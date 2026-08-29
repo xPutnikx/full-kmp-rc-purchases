@@ -60,9 +60,14 @@ class AndroidPurchasePackage(val delegate: Package) : PurchasePackage {
     override val packageType: String = delegate.packageType.name
 
     // Price information from storeProduct
-    override val localizedPriceString: String = product.price.formatted
     override val currencyCode: String = product.price.currencyCode
     override val priceAmountMicros: Long = product.price.amountMicros
+
+    // Locale-aware formatting - device locale, not the storefront's raw string
+    // (RevenueCat's product.price.formatted can render as "USD 49.99" on a locale/storefront mismatch)
+    override val localizedPriceString: String =
+        formatCurrency(priceAmountMicros / 1_000_000.0, currencyCode)
+            ?: product.price.formatted
 
     // Calculate price per month manually for annual packages
     // RevenueCat KMP SDK doesn't expose pricePerMonth() on Android
@@ -72,10 +77,7 @@ class AndroidPurchasePackage(val delegate: Package) : PurchasePackage {
         if (subscriptionPeriod != null && subscriptionPeriod.unit.name == "YEAR") {
             val monthlyMicros = priceAmountMicros / 12
             val monthlyAmount = monthlyMicros / 1_000_000.0
-            // Format with currency symbol only (no "/month" suffix)
-            NumberFormat.getCurrencyInstance().apply {
-                currency = java.util.Currency.getInstance(currencyCode)
-            }.format(monthlyAmount)
+            formatCurrency(monthlyAmount, currencyCode)
         } else {
             null
         }
@@ -138,6 +140,19 @@ class AndroidPurchasePackage(val delegate: Package) : PurchasePackage {
         ((regularMicros - introMicros) * 100 / regularMicros).toInt()
     }
 }
+
+/**
+ * Format a currency amount using the device's current locale.
+ * Returns null if [currencyCode] is not a valid ISO 4217 code.
+ */
+private fun formatCurrency(amount: Double, currencyCode: String): String? =
+    try {
+        NumberFormat.getCurrencyInstance().apply {
+            currency = java.util.Currency.getInstance(currencyCode)
+        }.format(amount)
+    } catch (e: IllegalArgumentException) {
+        null
+    }
 
 class AndroidPurchaseError(delegate: PurchasesError) : PurchaseError {
     override val message: String = delegate.message

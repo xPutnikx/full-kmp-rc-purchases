@@ -67,9 +67,12 @@ internal class PurchasePackageWrapper(val delegate: Package) : PurchasePackage {
     override val packageType: String = delegate.packageType.name
 
     // Price information from storeProduct
-    override val localizedPriceString: String = product.price.formatted
     override val currencyCode: String = product.price.currencyCode
     override val priceAmountMicros: Long = product.price.amountMicros
+
+    // Locale-aware formatting - device locale, not the storefront's raw string
+    override val localizedPriceString: String =
+        formatCurrency(priceAmountMicros / 1_000_000.0, currencyCode)
 
     // Calculate price per month manually for annual packages
     // Returns just the formatted price without suffix - UI layer adds localized suffix
