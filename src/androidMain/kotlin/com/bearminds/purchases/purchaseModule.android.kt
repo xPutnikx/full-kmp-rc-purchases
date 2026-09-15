@@ -1,7 +1,5 @@
 package com.bearminds.purchases
 
-import com.revenuecat.purchases.customercenter.CustomerCenterListener
-import com.revenuecat.purchases.kmp.ui.revenuecatui.PaywallListener
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -29,17 +27,6 @@ actual val platformPurchaseModule: Module = module {
             purchaseHelper = get(),
             scope = get(),
             entitlementId = get(named(entitlementsKey))
-        )
-    }
-
-    single<PaywallListener> {
-        PaywallListenerImpl(get())
-    }
-
-    single<CustomerCenterListener> {
-        CustomerCenterListenerImpl(
-            scope = get(),
-            purchaseStateManager = get()
         )
     }
 }

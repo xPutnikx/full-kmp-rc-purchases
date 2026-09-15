@@ -1,8 +1,5 @@
 package com.bearminds.purchases
 
-import androidx.compose.runtime.Composable
-import androidx.compose.ui.Modifier
-
 val purchasesApiKey = "purchasesApiKey"
 val entitlementsKey = "entitlementsKey"
 val offeringIdentifierKey = "offeringIdentifierKey"
@@ -17,13 +14,6 @@ interface PurchaseHelper {
      * Must be true before calling any other methods.
      */
     val isInitialized: Boolean
-
-    /**
-     * Whether the Customer Center is supported on this platform.
-     * - iOS/Android: true (RevenueCat provides native UI)
-     * - macOS/Desktop: false (RevenueCat doesn't support these platforms)
-     */
-    val isCustomerCenterSupported: Boolean
 
     /**
      * Cached offerings, prefetched during initialization.
@@ -111,10 +101,4 @@ interface PurchaseHelper {
      * including on foreground resume. No-op on platforms without RevenueCat.
      */
     fun registerCustomerInfoListener(onUpdated: (PurchaseCustomerInfo) -> Unit)
-
-    @Composable
-    fun Paywall(offeringIdentifier: String?, source: String, dismissRequest: () -> Unit)
-
-    @Composable
-    fun CustomerCenter(modifier: Modifier, dismissRequest: () -> Unit)
 }

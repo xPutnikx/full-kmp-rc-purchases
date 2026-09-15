@@ -49,7 +49,7 @@ interface PurchasePackage {
     val priceAmountMicros: Long           // Price in micros for calculations
 
     // Free trial information
-    val hasFreeTrial: Boolean
+    val hasFreeTrial: Boolean             // True only for a trial this user is eligible for
     val freeTrialPeriod: String?          // e.g., "7 days", "1 week"
     val freeTrialDays: Int?               // Number of days for free trial (null if no trial)
 
@@ -66,6 +66,9 @@ interface PurchasePackage {
 interface PurchaseError {
     val message: String
     val code: Int
+
+    /** Platform/store detail, e.g. StoreKit's localized description; may be null. */
+    val underlyingMessage: String?
 }
 
 /**
@@ -115,4 +118,5 @@ interface PurchaseStoreTransaction {
 class NotInitializedError : PurchaseError {
     override val message: String = "Purchase SDK not initialized. Store may not be available on this device."
     override val code: Int = PurchaseErrorCode.NOT_INITIALIZED
+    override val underlyingMessage: String? = null
 }

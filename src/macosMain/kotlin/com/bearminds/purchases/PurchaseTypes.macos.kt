@@ -55,6 +55,7 @@ class MacosProPurchaseEntitlementInfo : PurchaseEntitlementInfo {
 class MacosPurchaseError : PurchaseError {
     override val message: String = "Purchases not supported on macOS"
     override val code: Int = -1
+    override val underlyingMessage: String? = null
 }
 
 class MacosPurchaseStoreTransaction : PurchaseStoreTransaction {

@@ -1,6 +1,5 @@
 package com.bearminds.purchases
 
-import com.revenuecat.purchases.kmp.ui.revenuecatui.PaywallListener
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -18,7 +17,7 @@ actual val platformPurchaseModule: Module = module {
     }
 
     single<PurchaseHelper> {
-        IOSPurchaseHelper()
+        IOSPurchaseHelper(scope = get())
     }
 
     single<PurchaseStateManager> {
@@ -27,9 +26,5 @@ actual val platformPurchaseModule: Module = module {
             scope = get(),
             entitlementId = get(named(entitlementsKey))
         )
-    }
-
-    single<PaywallListener> {
-        PaywallListenerImpl(get())
     }
 }

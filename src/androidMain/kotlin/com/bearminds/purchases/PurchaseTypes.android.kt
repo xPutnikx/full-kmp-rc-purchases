@@ -95,13 +95,7 @@ class AndroidPurchasePackage(val delegate: Package) : PurchasePackage {
     }
 
     override val freeTrialDays: Int? = freePhase?.billingPeriod?.let { period ->
-        when (period.unit.name.uppercase()) {
-            "DAY" -> period.value
-            "WEEK" -> period.value * 7
-            "MONTH" -> period.value * 30
-            "YEAR" -> period.value * 365
-            else -> null
-        }
+        periodToDays(BillingPeriodUnit.fromName(period.unit.name), period.value)
     }
 
     // Introductory offer detection - check defaultOption for discounted intro phase
@@ -157,6 +151,7 @@ private fun formatCurrency(amount: Double, currencyCode: String): String? =
 class AndroidPurchaseError(delegate: PurchasesError) : PurchaseError {
     override val message: String = delegate.message
     override val code: Int = delegate.code.code
+    override val underlyingMessage: String? = delegate.underlyingErrorMessage
 }
 
 class AndroidPurchaseStoreTransaction(delegate: Transaction) : PurchaseStoreTransaction {

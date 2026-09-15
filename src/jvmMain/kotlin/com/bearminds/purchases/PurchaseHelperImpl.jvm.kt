@@ -1,8 +1,5 @@
 package com.bearminds.purchases
 
-import androidx.compose.runtime.Composable
-import androidx.compose.ui.Modifier
-
 /**
  * JVM implementation of PurchaseHelper that grants pro access by default.
  * Purchases are not supported on desktop JVM, but we auto-grant pro for development.
@@ -12,8 +9,6 @@ class JVMPurchaseHelper : PurchaseHelper {
     private val proCustomerInfo = PurchaseCustomerInfoWrapper()
 
     override val isInitialized: Boolean = true  // Always initialized on JVM (no SDK needed)
-
-    override val isCustomerCenterSupported: Boolean = false  // RevenueCat doesn't support desktop
 
     override val cachedOfferings: PurchaseOfferings? = null
 
@@ -69,16 +64,6 @@ class JVMPurchaseHelper : PurchaseHelper {
 
     override fun setFirebaseAppInstanceId(firebaseAppInstanceId: String) {
         println("PurchaseHelper: JVM platform - setFirebaseAppInstanceId not supported")
-    }
-
-    @Composable
-    override fun Paywall(offeringIdentifier: String?, source: String, dismissRequest: () -> Unit) {
-        println("PurchaseHelper: JVM platform - Paywall not supported (source: $source, offering: $offeringIdentifier)")
-    }
-
-    @Composable
-    override fun CustomerCenter(modifier: Modifier, dismissRequest: () -> Unit) {
-        // Not supported on JVM - CustomerCenterScreenDestination handles showing unavailable screen
     }
 }
 

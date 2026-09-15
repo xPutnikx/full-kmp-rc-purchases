@@ -1,26 +1,15 @@
 package com.bearminds.purchases
 
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.remember
-import androidx.compose.ui.Modifier
-import com.revenuecat.purchases.customercenter.CustomerCenterListener
 import com.revenuecat.purchases.kmp.LogLevel
 import com.revenuecat.purchases.kmp.Purchases
 import com.revenuecat.purchases.kmp.PurchasesConfiguration
 import com.revenuecat.purchases.kmp.PurchasesDelegate
 import com.revenuecat.purchases.kmp.models.CacheFetchPolicy
 import com.revenuecat.purchases.kmp.models.CustomerInfo
-import com.revenuecat.purchases.kmp.models.Offering
 import com.revenuecat.purchases.kmp.models.PurchasesError
 import com.revenuecat.purchases.kmp.models.StoreProduct
 import com.revenuecat.purchases.kmp.models.StoreTransaction
 import com.revenuecat.purchases.kmp.models.Transaction
-import com.revenuecat.purchases.kmp.ui.revenuecatui.Paywall
-import com.revenuecat.purchases.kmp.ui.revenuecatui.PaywallListener
-import com.revenuecat.purchases.kmp.ui.revenuecatui.PaywallOptions
-import com.revenuecat.purchases.ui.revenuecatui.customercenter.CustomerCenterOptions
-import org.koin.mp.KoinPlatform.getKoin
 import com.revenuecat.purchases.Purchases as NativePurchases
 
 class AndroidPurchaseHelper : PurchaseHelper {
@@ -30,8 +19,6 @@ class AndroidPurchaseHelper : PurchaseHelper {
 
     override val isInitialized: Boolean
         get() = _isInitialized
-
-    override val isCustomerCenterSupported: Boolean = true
 
     override val cachedOfferings: PurchaseOfferings?
         get() = _cachedOfferings
@@ -233,108 +220,6 @@ class AndroidPurchaseHelper : PurchaseHelper {
             mapOf($$"$firebaseAppInstanceId" to firebaseAppInstanceId)
         )
         println("PurchaseHelper: Set Firebase App Instance ID")
-    }
-
-    @Composable
-    override fun Paywall(offeringIdentifier: String?, source: String, dismissRequest: () -> Unit) {
-        // Check if SDK is initialized before showing Paywall
-        // Prevents crash on devices without Google Play Services
-        if (!isInitialized) {
-            println("PurchaseHelper: Not initialized, cannot show Paywall")
-            LaunchedEffect(Unit) { dismissRequest() }
-            return
-        }
-
-        val purchaseStateManager: PurchaseStateManager = getKoin().get()
-        val paywallListener: PaywallListener = getKoin().get()
-
-        // Get offering from cache
-        val offering: Offering? = remember(offeringIdentifier) {
-            val cachedOffering = offeringIdentifier?.let {
-                (_cachedOfferings as? AndroidPurchaseOfferings)?.delegate?.all?.get(it)
-            }
-            cachedOffering
-        }
-
-        val options = remember(paywallListener, offering) {
-            PaywallOptions(dismissRequest = dismissRequest) {
-                this.offering = offering
-                shouldDisplayDismissButton = true
-                listener = paywallListener
-            }
-        }
-
-        // Track paywall displayed
-        LaunchedEffect(Unit) {
-            purchaseStateManager.emitEvent(PurchaseEvent.PaywallDisplayed(source))
-            purchaseStateManager.purchaseEvents.collect { event ->
-                when (event) {
-                    is PurchaseEvent.PurchaseSuccess,
-                    PurchaseEvent.RestoreSuccess -> dismissRequest()
-                    else -> { /* Handle in UI layer */ }
-                }
-            }
-        }
-
-        Paywall(options)
-    }
-
-    @Composable
-    override fun CustomerCenter(modifier: Modifier, dismissRequest: () -> Unit) {
-        // Check if SDK is initialized before showing CustomerCenter
-        // RevenueCat's CustomerCenter internally accesses Purchases.sharedInstance
-        if (!isInitialized) {
-            println("PurchaseHelper: Not initialized, cannot show CustomerCenter")
-            LaunchedEffect(Unit) { dismissRequest() }
-            return
-        }
-
-        // Double-check native SDK availability at runtime
-        // This guards against race conditions where our flag is set but native SDK isn't ready
-        // Also handles process death scenarios where static singletons are lost
-        val nativeSdkReady = remember {
-            try {
-                NativePurchases.sharedInstance
-                true
-            } catch (e: Exception) {
-                // Catches UninitializedPropertyAccessException, IllegalStateException, etc.
-                println("PurchaseHelper: Native SDK not ready (${e.javaClass.simpleName}), cannot show CustomerCenter")
-                false
-            }
-        }
-
-        if (!nativeSdkReady) {
-            LaunchedEffect(Unit) { dismissRequest() }
-            return
-        }
-
-        val purchaseStateManager: PurchaseStateManager = getKoin().get()
-        val customerCenterListener: CustomerCenterListener = getKoin().get()
-
-        LaunchedEffect(Unit) {
-            purchaseStateManager.emitEvent(PurchaseEvent.CustomerCenter.Opened)
-        }
-
-        com.revenuecat.purchases.ui.revenuecatui.customercenter.CustomerCenter(
-            modifier = modifier,
-            options = CustomerCenterOptions.Builder()
-                .setListener(customerCenterListener)
-                .build(),
-            onDismiss = {
-                purchaseStateManager.emitEvent(PurchaseEvent.CustomerCenter.Dismissed)
-                // Refresh subscription status after Customer Center closes
-                // User might have cancelled, restored, or made other changes
-                Purchases.sharedInstance.getCustomerInfo(
-                    onError = { /* Ignore - best effort refresh */ },
-                    onSuccess = { customerInfo ->
-                        purchaseStateManager.updateFromCustomerInfo(
-                            AndroidPurchaseCustomerInfo(customerInfo)
-                        )
-                    }
-                )
-                dismissRequest()
-            }
-        )
     }
 }
 

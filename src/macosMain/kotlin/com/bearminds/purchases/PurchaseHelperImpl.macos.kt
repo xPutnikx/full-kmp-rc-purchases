@@ -1,8 +1,5 @@
 package com.bearminds.purchases
 
-import androidx.compose.runtime.Composable
-import androidx.compose.ui.Modifier
-
 /**
  * macOS implementation of PurchaseHelper that grants pro access by default.
  * RevenueCat doesn't support macOS natively, so we auto-grant pro for development.
@@ -12,8 +9,6 @@ class MacosPurchaseHelper : PurchaseHelper {
     private val proCustomerInfo = MacosPurchaseCustomerInfo()
 
     override val isInitialized: Boolean = true  // Always initialized on macOS (no SDK needed)
-
-    override val isCustomerCenterSupported: Boolean = false  // RevenueCat doesn't support macOS
 
     override val cachedOfferings: PurchaseOfferings? = null
 
@@ -70,15 +65,5 @@ class MacosPurchaseHelper : PurchaseHelper {
 
     override fun setFirebaseAppInstanceId(firebaseAppInstanceId: String) {
         println("PurchaseHelper: macOS platform - setFirebaseAppInstanceId not supported")
-    }
-
-    @Composable
-    override fun Paywall(offeringIdentifier: String?, source: String, dismissRequest: () -> Unit) {
-        println("PurchaseHelper: macOS platform - Paywall not supported (source: $source, offering: $offeringIdentifier)")
-    }
-
-    @Composable
-    override fun CustomerCenter(modifier: Modifier, dismissRequest: () -> Unit) {
-        // Not supported on macOS - CustomerCenterScreenDestination handles showing unavailable screen
     }
 }

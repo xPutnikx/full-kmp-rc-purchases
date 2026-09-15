@@ -8,8 +8,8 @@ import com.revenuecat.purchases.kmp.models.Offerings
 import com.revenuecat.purchases.kmp.models.Offering
 import com.revenuecat.purchases.kmp.models.Package
 import com.revenuecat.purchases.kmp.models.PurchasesError
+import com.revenuecat.purchases.kmp.models.StoreProduct
 import com.revenuecat.purchases.kmp.models.Transaction
-import com.revenuecat.purchases.kmp.models.freePhase
 import platform.Foundation.NSLocale
 import platform.Foundation.NSNumber
 import platform.Foundation.NSNumberFormatter
@@ -46,21 +46,37 @@ internal class PurchaseEntitlementInfoWrapper(delegate: EntitlementInfo) :
     override val isActive: Boolean = delegate.isActive
 }
 
-internal class PurchaseOfferingsWrapper(val delegate: Offerings) : PurchaseOfferings {
-    override val current: PurchaseOffering? = delegate.current?.let { PurchaseOfferingWrapper(it) }
+/**
+ * @param introEligibleProductIds store product ids whose introductory offer this user can redeem.
+ */
+internal class PurchaseOfferingsWrapper(
+    delegate: Offerings,
+    introEligibleProductIds: Set<String>,
+) : PurchaseOfferings {
+    override val current: PurchaseOffering? =
+        delegate.current?.let { PurchaseOfferingWrapper(it, introEligibleProductIds) }
     override val all: Map<String, PurchaseOffering> =
-        delegate.all.mapValues { PurchaseOfferingWrapper(it.value) }
+        delegate.all.mapValues { PurchaseOfferingWrapper(it.value, introEligibleProductIds) }
 }
 
-internal class PurchaseOfferingWrapper(val delegate: Offering) : PurchaseOffering {
+internal class PurchaseOfferingWrapper(
+    delegate: Offering,
+    introEligibleProductIds: Set<String>,
+) : PurchaseOffering {
     override val identifier: String = delegate.identifier
     override val availablePackages: List<PurchasePackage> =
-        delegate.availablePackages.map { PurchasePackageWrapper(it) }
-    override val monthly: PurchasePackage? = delegate.monthly?.let { PurchasePackageWrapper(it) }
-    override val annual: PurchasePackage? = delegate.annual?.let { PurchasePackageWrapper(it) }
+        delegate.availablePackages.map { it.wrap(introEligibleProductIds) }
+    override val monthly: PurchasePackage? = delegate.monthly?.wrap(introEligibleProductIds)
+    override val annual: PurchasePackage? = delegate.annual?.wrap(introEligibleProductIds)
 }
 
-internal class PurchasePackageWrapper(val delegate: Package) : PurchasePackage {
+private fun Package.wrap(introEligibleProductIds: Set<String>): PurchasePackageWrapper =
+    PurchasePackageWrapper(this, isIntroEligible = storeProduct.id in introEligibleProductIds)
+
+internal class PurchasePackageWrapper(
+    val delegate: Package,
+    isIntroEligible: Boolean,
+) : PurchasePackage {
     private val product = delegate.storeProduct
 
     override val identifier: String = delegate.identifier
@@ -88,67 +104,43 @@ internal class PurchasePackageWrapper(val delegate: Package) : PurchasePackage {
         }
     }
 
-    // Free trial detection - use freeTrial from subscriptionOptions
-    // This returns the free trial SubscriptionOption if available
-    private val freeTrialOption = product.subscriptionOptions?.freeTrial
-    private val freePhase = freeTrialOption?.freePhase
+    // On iOS the App Store intro offer lives in introductoryDiscount;
+    // RevenueCat's Play Store subscription option fields are always null on iOS.
+    private val introTerms = resolveIntroOfferTerms(product.toIntroOfferInput(isIntroEligible))
 
-    override val hasFreeTrial: Boolean = freePhase != null
+    override val hasFreeTrial: Boolean = introTerms.hasFreeTrial
+    override val freeTrialPeriod: String? = introTerms.freeTrialPeriod
+    override val freeTrialDays: Int? = introTerms.freeTrialDays
 
-    override val freeTrialPeriod: String? = freePhase?.billingPeriod?.let {
-        "${it.value} ${it.unit.name.lowercase()}"
-    }
+    override val hasIntroductoryOffer: Boolean = introTerms.hasIntroductoryOffer
+    override val introductoryPriceAmountMicros: Long? = introTerms.introductoryPriceAmountMicros
+    override val introductoryPrice: String? =
+        introductoryPriceAmountMicros?.let { formatCurrency(it / 1_000_000.0, currencyCode) }
+    override val regularPrice: String? = localizedPriceString.takeIf { hasIntroductoryOffer }
+    override val regularPriceAmountMicros: Long? = priceAmountMicros.takeIf { hasIntroductoryOffer }
+    override val introductoryPeriod: String? = introTerms.introductoryPeriod
+    override val discountPercentage: Int? = introTerms.discountPercentage
+}
 
-    override val freeTrialDays: Int? = freePhase?.billingPeriod?.let { period ->
-        when (period.unit.name.uppercase()) {
-            "DAY" -> period.value
-            "WEEK" -> period.value * 7
-            "MONTH" -> period.value * 30
-            "YEAR" -> period.value * 365
-            else -> null
-        }
-    }
-
-    // Introductory offer detection - check defaultOption for discounted intro phase
-    // A discounted intro has 2+ pricing phases where the first is FINITE_RECURRING with non-zero price
-    private val defaultOption = product.subscriptionOptions?.defaultOffer
-    private val pricingPhases = defaultOption?.pricingPhases ?: emptyList()
-
-    // Intro phase: first phase that is FINITE_RECURRING with a non-zero price (not free trial)
-    private val introPhase = pricingPhases.firstOrNull { phase ->
-        phase.recurrenceMode.name == "FINITE_RECURRING" && phase.price.amountMicros > 0
-    }
-
-    // Regular phase: the INFINITE_RECURRING phase (the ongoing price after intro)
-    private val regularPhase = pricingPhases.firstOrNull { phase ->
-        phase.recurrenceMode.name == "INFINITE_RECURRING"
-    }
-
-    override val hasIntroductoryOffer: Boolean = introPhase != null && regularPhase != null
-
-    override val introductoryPrice: String? = introPhase?.price?.formatted
-
-    override val introductoryPriceAmountMicros: Long? = introPhase?.price?.amountMicros
-
-    override val regularPrice: String? = regularPhase?.price?.formatted
-
-    override val regularPriceAmountMicros: Long? = regularPhase?.price?.amountMicros
-
-    override val introductoryPeriod: String? = introPhase?.billingPeriod?.let {
-        "${it.value} ${it.unit.name.lowercase()}"
-    }
-
-    override val discountPercentage: Int? = run {
-        val introMicros = introPhase?.price?.amountMicros ?: return@run null
-        val regularMicros = regularPhase?.price?.amountMicros ?: return@run null
-        if (regularMicros <= 0) return@run null
-        ((regularMicros - introMicros) * 100 / regularMicros).toInt()
-    }
+private fun StoreProduct.toIntroOfferInput(isEligible: Boolean): IntroOfferInput {
+    val discount = introductoryDiscount
+    return IntroOfferInput(
+        paymentMode = IntroPaymentMode.fromName(discount?.paymentMode?.name),
+        isEligible = isEligible,
+        periodUnit = BillingPeriodUnit.fromName(discount?.subscriptionPeriod?.unit?.name),
+        periodValue = discount?.subscriptionPeriod?.value ?: 0,
+        numberOfPeriods = discount?.numberOfPeriods ?: 0,
+        introPriceMicros = discount?.price?.amountMicros ?: 0,
+        regularPriceMicros = price.amountMicros,
+        regularPeriodUnit = period?.unit?.let { BillingPeriodUnit.fromName(it.name) },
+        regularPeriodValue = period?.value,
+    )
 }
 
 internal class PurchaseErrorWrapper(delegate: PurchasesError) : PurchaseError {
     override val message: String = delegate.message
     override val code: Int = delegate.code.code
+    override val underlyingMessage: String? = delegate.underlyingErrorMessage
 }
 
 internal class PurchaseStoreTransactionWrapper(delegate: Transaction) :

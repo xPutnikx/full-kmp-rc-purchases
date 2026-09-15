@@ -93,6 +93,7 @@ class StubPurchasePackage : PurchasePackage {
 class StubPurchaseError : PurchaseError {
     override val message: String = "Purchases not supported on JVM"
     override val code: Int = -1
+    override val underlyingMessage: String? = null
 }
 
 class StubPurchaseStoreTransaction : PurchaseStoreTransaction {
