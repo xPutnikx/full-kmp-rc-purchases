@@ -47,7 +47,6 @@ kotlin {
         iosX64(),
         iosSimulatorArm64(),
         macosArm64(),
-        macosX64(),
         watchosArm64(),
         watchosArm32(),
         tvosArm64(),
@@ -97,21 +96,7 @@ kotlin {
                 implementation(libs.koin.android)
             }
         }
-
-        // iOS source set - explicit dependency setup for proper hierarchy
-        val iosMain by creating {
-            dependsOn(commonMain.get())
-        }
-        val iosArm64Main by getting { dependsOn(iosMain) }
-        val iosX64Main by getting { dependsOn(iosMain) }
-        val iosSimulatorArm64Main by getting { dependsOn(iosMain) }
-
-        // macOS shares StoreKit with iOS - RevenueCat should work
-        val macosMain by creating {
-            dependsOn(commonMain.get())
-        }
-        val macosArm64Main by getting { dependsOn(macosMain) }
-        val macosX64Main by getting { dependsOn(macosMain) }
+        // iosMain and macosMain come from Kotlin's default hierarchy template
     }
 }
 
