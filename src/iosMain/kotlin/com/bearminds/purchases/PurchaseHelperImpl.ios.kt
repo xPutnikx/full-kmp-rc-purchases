@@ -251,4 +251,11 @@ class IOSPurchaseHelper(
             mapOf($$"$firebaseAppInstanceId" to firebaseAppInstanceId)
         )
     }
+
+    override fun setSubscriberAttribute(key: String, value: String) {
+        if (!isInitialized) {
+            return
+        }
+        Purchases.sharedInstance.setAttributes(mapOf(key to value))
+    }
 }

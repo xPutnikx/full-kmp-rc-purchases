@@ -221,5 +221,13 @@ class AndroidPurchaseHelper : PurchaseHelper {
         )
         println("PurchaseHelper: Set Firebase App Instance ID")
     }
+
+    override fun setSubscriberAttribute(key: String, value: String) {
+        if (!isInitialized) {
+            println("PurchaseHelper: Not initialized, cannot set subscriber attribute")
+            return
+        }
+        Purchases.sharedInstance.setAttributes(mapOf(key to value))
+    }
 }
 

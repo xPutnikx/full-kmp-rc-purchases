@@ -66,4 +66,8 @@ class MacosPurchaseHelper : PurchaseHelper {
     override fun setFirebaseAppInstanceId(firebaseAppInstanceId: String) {
         println("PurchaseHelper: macOS platform - setFirebaseAppInstanceId not supported")
     }
+
+    override fun setSubscriberAttribute(key: String, value: String) {
+        println("PurchaseHelper: macOS platform - setSubscriberAttribute not supported")
+    }
 }

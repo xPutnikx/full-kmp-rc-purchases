@@ -65,5 +65,9 @@ class JVMPurchaseHelper : PurchaseHelper {
     override fun setFirebaseAppInstanceId(firebaseAppInstanceId: String) {
         println("PurchaseHelper: JVM platform - setFirebaseAppInstanceId not supported")
     }
+
+    override fun setSubscriberAttribute(key: String, value: String) {
+        println("PurchaseHelper: JVM platform - setSubscriberAttribute not supported")
+    }
 }
 

@@ -96,6 +96,14 @@ interface PurchaseHelper {
     fun setFirebaseAppInstanceId(firebaseAppInstanceId: String)
 
     /**
+     * Set a custom subscriber attribute, so purchases and renewals can be split by it.
+     * Ignored when the SDK is not initialized yet; the caller re-sends after initialization.
+     * @param key Attribute name (custom names must not start with a dollar sign)
+     * @param value Attribute value
+     */
+    fun setSubscriberAttribute(key: String, value: String)
+
+    /**
      * Register a listener for real-time CustomerInfo updates from RevenueCat.
      * Must be called after [initialize]. Fires whenever subscription state changes,
      * including on foreground resume. No-op on platforms without RevenueCat.
