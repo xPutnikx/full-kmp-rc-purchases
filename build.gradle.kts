@@ -74,12 +74,6 @@ kotlin {
 
                 // Koin
                 implementation(libs.koin.core)
-
-                // RevenueCat
-                implementation(libs.revenuecat.core)
-                implementation(libs.revenuecat.ui)
-                implementation(libs.revenuecat.either)
-                implementation(libs.revenuecat.result)
             }
         }
 
@@ -91,9 +85,18 @@ kotlin {
 
         androidMain {
             dependencies {
+                implementation(libs.revenuecat.kmp.android.core)
                 implementation(libs.revenuecat.android)
-                implementation(libs.revenuecat.android.ui)
                 implementation(libs.koin.android)
+            }
+        }
+
+        iosMain {
+            dependencies {
+                implementation(libs.revenuecat.kmp.ios.core)
+                implementation(libs.revenuecat.kmp.ios.ui)
+                implementation(libs.revenuecat.kmp.ios.either)
+                implementation(libs.revenuecat.kmp.ios.result)
             }
         }
         // iosMain and macosMain come from Kotlin's default hierarchy template
@@ -101,22 +104,7 @@ kotlin {
 }
 
 
-// Exclude RevenueCat from Unsupported platforms configurations
-// NOTE: RevenueCat KMP only supports iOS and Android - macOS is excluded
 afterEvaluate {
-    configurations.matching {
-        it.name.contains("jvm", ignoreCase = true) ||
-                it.name.contains("macos", ignoreCase = true) ||
-                it.name.contains("tvos", ignoreCase = true) ||
-                it.name.contains("watchos", ignoreCase = true) ||
-                it.name.contains("js", ignoreCase = true)
-    }.configureEach {
-        exclude(group = "com.revenuecat.purchases", module = "purchases-kmp-core")
-        exclude(group = "com.revenuecat.purchases", module = "purchases-kmp-either")
-        exclude(group = "com.revenuecat.purchases", module = "purchases-kmp-result")
-        exclude(group = "com.revenuecat.purchases", module = "purchases-kmp-ui")
-    }
-
     configurations.matching {
         it.name.contains("tvos", ignoreCase = true) ||
                 it.name.contains("watchos", ignoreCase = true)
